@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#bac1ad">
+  <title>T-80BVM Field Run</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Noto+Sans+TC:wght@500;700&display=swap');
+
+    :root {
+      color-scheme: dark;
+      font-family: 'Barlow Condensed', 'Noto Sans TC', sans-serif;
+      background: #aeb7a5;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .scene {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      cursor: pointer;
+      isolation: isolate;
+      background: #b8c1ae;
+    }
+
+    .landscape, .grain, .vignette {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .landscape { z-index: -2; }
+
+    .vignette {
+      z-index: 1;
+      background: linear-gradient(180deg, rgba(20, 29, 25, .25), transparent 28%, transparent 69%, rgba(14, 18, 15, .35)),
+        radial-gradient(ellipse at 50% 48%, transparent 35%, rgba(18, 24, 19, .2) 100%);
+    }
+
+    .grain {
+      z-index: 2;
+      opacity: .14;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.25'/%3E%3C/svg%3E");
+      mix-blend-mode: multiply;
+    }
+
+    .topline {
+      position: absolute;
+      z-index: 3;
+      top: clamp(20px, 4vw, 48px);
+      left: clamp(20px, 5vw, 68px);
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      color: #f1eee2;
+      text-shadow: 0 2px 14px rgba(21, 29, 24, .45);
+      pointer-events: none;
+    }
+
+    .mark {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border: 1px solid rgba(244, 240, 224, .62);
+      border-radius: 50%;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .title { font-size: 14px; line-height: 1.08; letter-spacing: 1.2px; }
+    .title strong { display: block; font-size: 18px; font-weight: 800; }
+
+    .readout {
+      position: absolute;
+      z-index: 3;
+      top: clamp(22px, 4vw, 48px);
+      right: clamp(20px, 5vw, 68px);
+      color: rgba(244, 240, 224, .88);
+      text-align: right;
+      text-shadow: 0 2px 14px rgba(21, 29, 24, .45);
+      pointer-events: none;
+    }
+
+    .readout strong { display: block; font-size: 17px; letter-spacing: 1.4px; }
+    .readout span { font-size: 11px; letter-spacing: 1.6px; }
+
+    .figure {
+      position: absolute;
+      z-index: 2;
+      bottom: clamp(13%, 17vh, 20%);
+      left: clamp(14%, 27vw, 34%);
+      width: clamp(48px, 6.3vw, 78px);
+      height: clamp(88px, 11vw, 132px);
+      transform: translateY(0);
+      transform-origin: 50% 100%;
+      filter: drop-shadow(7px 12px 5px rgba(21, 26, 19, .28));
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .figure svg { width: 100%; height: 100%; overflow: visible; }
+    .figure.jumping { animation: hop 680ms cubic-bezier(.2, .72, .3, 1); }
+
+    @keyframes hop {
+      0% { transform: translateY(0) rotate(0); }
+      38% { transform: translateY(-155px) rotate(-7deg); }
+      65% { transform: translateY(-160px) rotate(5deg); }
+      100% { transform: translateY(0) rotate(0); }
+    }
+
+    .impact {
+      position: absolute;
+      z-index: 1;
+      left: calc(clamp(14%, 27vw, 34%) + clamp(24px, 3.15vw, 39px));
+      bottom: calc(clamp(13%, 17vh, 20%) - 2px);
+      width: 76px;
+      height: 13px;
+      border-radius: 50%;
+      background: rgba(27, 33, 24, .28);
+      filter: blur(5px);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    @media (max-width: 600px) {
+      .readout span { display: none; }
+      .figure { left: 23%; }
+      .impact { left: calc(23% + clamp(24px, 3.15vw, 39px)); }
+      @keyframes hop {
+        0% { transform: translateY(0) rotate(0); }
+        38% { transform: translateY(-120px) rotate(-7deg); }
+        65% { transform: translateY(-125px) rotate(5deg); }
+        100% { transform: translateY(0) rotate(0); }
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .figure.jumping { animation-duration: 420ms; }
+    }
+  </style>
+</head>
+<body>
+  <main class="scene" id="scene" aria-label="T-80BVM 戰場場景，點擊畫面讓小人跳躍">
+    <svg class="landscape" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x2="0" y2="1">
+          <stop stop-color="#82958f"/>
+          <stop offset=".58" stop-color="#c9c5a9"/>
+          <stop offset="1" stop-color="#d1ab78"/>
+        </linearGradient>
+        <linearGradient id="hull" x2=".2" y2="1">
+          <stop stop-color="#65705a"/>
+          <stop offset=".45" stop-color="#424d3d"/>
+          <stop offset="1" stop-color="#29352d"/>
+        </linearGradient>
+        <linearGradient id="armor" x2="0" y2="1">
+          <stop stop-color="#747960"/>
+          <stop offset="1" stop-color="#3e4939"/>
+        </linearGradient>
+        <linearGradient id="ground" x2="0" y2="1">
+          <stop stop-color="#77725a"/>
+          <stop offset="1" stop-color="#373e32"/>
+        </linearGradient>
+        <filter id="soft"><feGaussianBlur stdDeviation="15"/></filter>
+        <pattern id="trackPattern" width="26" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
+          <path d="M2 2h16v7H2z" fill="#646951" stroke="#222d27" stroke-width="2"/>
+        </pattern>
+      </defs>
+      <rect width="1440" height="900" fill="url(#sky)"/>
+      <circle cx="1122" cy="235" r="95" fill="#edce9a" opacity=".42" filter="url(#soft)"/>
+      <circle cx="1122" cy="235" r="45" fill="#f0d9ad" opacity=".58"/>
+      <path d="M0 433 116 365l100 42 125-106 112 107 116-94 112 78 104-119 112 113 120-103 120 98 109-74 194 113v174H0z" fill="#778075" opacity=".72"/>
+      <path d="m0 476 160-66 109 55 127-77 109 69 144-58 131 64 108-69 129 69 135-77 188 85v127H0z" fill="#677365" opacity=".8"/>
+      <path d="M0 532q164-58 311-2t291-8q169-51 318 9t300-7q118-33 220 10v139H0z" fill="#8c866a"/>
+      <path d="M0 592q183-31 318 16t315-18q183-49 347 7t276-4q101-25 184 6v301H0z" fill="url(#ground)"/>
+      <path d="M0 664q200-37 377 7t324-13q183-46 358 17t381-12v237H0z" fill="#555b45" opacity=".72"/>
+      <g opacity=".42" fill="#c2a676">
+        <path d="m72 695 181-22 94 10-189 18zM980 709l125-18 167 22-189 3zM514 804l213-28 112 9-198 31z"/>
+      </g>
+      <g opacity=".7" fill="#454d3e">
+        <path d="M79 548q9-36 15-1l7 26h-29zM101 548q8-51 16 0l11 25H91zM1280 555q12-54 20-1l13 30h-43zM1318 559q10-35 17 0l10 26h-33z"/>
+        <path d="m145 566 3-27 4 27m1126 8 4-31 5 31" fill="none" stroke="#454d3e" stroke-width="4"/>
+      </g>
+      <ellipse cx="924" cy="633" rx="340" ry="51" fill="#242e26" opacity=".35" filter="url(#soft)"/>
+
+      <g id="tank" transform="translate(554 385)">
+        <ellipse cx="357" cy="257" rx="315" ry="39" fill="#18241e" opacity=".42"/>
+        <path d="M95 164q9-38 51-44l443-4q55 4 78 40l48 73q-3 36-54 43l-506-1q-46-5-65-35z" fill="#1e2923" stroke="#1a251f" stroke-width="9"/>
+        <path d="M101 179q12-34 47-37l436-4q49 5 68 39l34 49q-9 23-42 27l-481-2q-43-4-57-28z" fill="url(#trackPattern)" stroke="#72735e" stroke-width="4"/>
+        <g fill="#28332b" stroke="#7c7c62" stroke-width="6">
+          <circle cx="154" cy="214" r="34"/><circle cx="236" cy="215" r="34"/><circle cx="321" cy="216" r="34"/>
+          <circle cx="407" cy="216" r="34"/><circle cx="493" cy="215" r="34"/><circle cx="577" cy="210" r="34"/>
+        </g>
+        <g fill="#a2a07d" opacity=".72">
+          <circle cx="154" cy="214" r="9"/><circle cx="236" cy="215" r="9"/><circle cx="321" cy="216" r="9"/>
+          <circle cx="407" cy="216" r="9"/><circle cx="493" cy="215" r="9"/><circle cx="577" cy="210" r="9"/>
+        </g>
+        <path d="M119 162 145 98q7-20 39-26l331-10q63 6 86 40l24 58-53 27-423 4z" fill="url(#hull)" stroke="#263229" stroke-width="7"/>
+        <path d="m135 114 39-43 29 4-31 60zm71-51 37-8 33 8-21 32-49 1zm79-4 43-1 24 12-13 37-57 1zm88 7 47 2 21 17-9 34-64-4zm93 6 39 10 27 26-11 27-53-12z" fill="#77806a" stroke="#424c3c" stroke-width="5"/>
+        <path d="M217 81q15-57 116-64l156 9q53 14 70 58l-35 44-292-4z" fill="url(#armor)" stroke="#303a30" stroke-width="7"/>
+        <path d="M242 81q12-37 76-42l161 9q41 8 55 39l-19 20-260-4z" fill="#606a54" opacity=".7"/>
+        <path d="M504 82 799 52q20-2 25 8t-13 14L511 109z" fill="#424b3d" stroke="#29332b" stroke-width="6"/>
+        <path d="m793 52 40-4q14 2 9 12l-41 10z" fill="#8b8c70" stroke="#343d32" stroke-width="5"/>
+        <path d="m282 53 5-32q2-9 12-9h36q13 2 11 14l-5 34z" fill="#323c32" stroke="#252f28" stroke-width="5"/>
+        <path d="m296 20 29 1-2 14-29-1z" fill="#c29c5d"/>
+        <path d="m480 57 8-28q3-10 15-6l18 8-11 34z" fill="#343e33" stroke="#252f28" stroke-width="5"/>
+        <path d="M248 100 273 83l25 2-4 30-38 3zm58 2 29-17 25 2-5 31-44 4zm62 1 30-15 26 2-8 31-44 4zm66-2 28-13 24 4-10 31-41 1z" fill="#85866b" stroke="#454e3c" stroke-width="4"/>
+        <path d="M218 125h335" stroke="#222d26" stroke-width="8" opacity=".65"/>
+        <path d="m174 128 28 2-4 28-30-1zm382 2 31-4 10 26-34 7z" fill="#b9ad82" opacity=".82"/>
+        <path d="m150 89-34 11-10 36 31 13 17-28z" fill="#8f8d6e" stroke="#343f33" stroke-width="5"/>
+        <path d="m169 91 24-26 19 1-19 35zM543 99l23-20 21 7-13 28z" fill="#b1a77c" opacity=".72"/>
+        <path d="M133 242q63 16 139 9M390 252q105 2 202-9" fill="none" stroke="#bd9d68" stroke-width="5" opacity=".62"/>
+        <path d="m184 240 39 7m215 3 46-4m81-3 31-8" stroke="#202a23" stroke-width="8"/>
+        <text x="410" y="157" fill="#d2c49a" font-size="27" font-family="sans-serif" font-weight="700" opacity=".85">125</text>
+      </g>
+
+      <g fill="#343e31" opacity=".72">
+        <path d="M0 851q150-45 279-8l-34 57H0zM1097 864q176-56 343 5v31h-354z"/>
+        <path d="m180 855 17-38 6 39m61 20 11-48 9 50m864-4 14-37 7 42m103-12 12-48 9 48"/>
+      </g>
+    </svg>
+
+    <div class="topline" aria-hidden="true">
+      <span class="mark">Б</span>
+      <span class="title"><strong>T-80BVM</strong>FIELD RUN · 72°N</span>
+    </div>
+    <div class="readout" aria-hidden="true">
+      <strong>ОМСК · 06:42</strong>
+      <span>WESTERN MILITARY DISTRICT</span>
+    </div>
+    <div class="impact" id="impact"></div>
+    <div class="figure" id="figure" aria-hidden="true">
+      <svg viewBox="0 0 80 140">
+        <ellipse cx="41" cy="132" rx="21" ry="5" fill="#27332a" opacity=".45"/>
+        <path d="m27 91-8 31q-1 7 6 8l8-1 12-31z" fill="#414c3b" stroke="#263229" stroke-width="4"/>
+        <path d="m44 94 2 27q0 8 7 8h8q5-2 1-8l-7-31z" fill="#586047" stroke="#263229" stroke-width="4"/>
+        <path d="m22 121 11 1 2 8q-10 6-21 1-3-4 8-10zm31 0 9-1 9 8q0 5-17 4-5-3-1-11z" fill="#202a25"/>
+        <path d="m22 57 35 2 7 39q-16 11-43 1l-6-25z" fill="#71805b" stroke="#29342b" stroke-width="4"/>
+        <path d="m20 65-10 23q-3 8 4 10 6 1 9-6l10-17m28-8 9 23q3 7-3 10-6 2-9-5l-8-17" fill="none" stroke="#48543f" stroke-width="9" stroke-linecap="round"/>
+        <path d="m33 62 1 29m13-30 3 29" stroke="#a19b70" stroke-width="3" opacity=".8"/>
+        <path d="M21 44q1-22 20-22t21 22l-5 20q-14 8-31-1z" fill="#bc9b69" stroke="#30382d" stroke-width="4"/>
+        <path d="M18 45q-1-24 23-26 21 1 24 24l-6 1-6-12-23-2-7 15z" fill="#59654b" stroke="#29332b" stroke-width="4"/>
+        <path d="m22 43 37 1" stroke="#d0b47b" stroke-width="4"/>
+        <path d="m35 47 5 1m9 0 4-1" stroke="#31382d" stroke-width="3" stroke-linecap="round"/>
+        <path d="m24 73 28 2" stroke="#c5a66e" stroke-width="3"/>
+      </svg>
+    </div>
+    <div class="vignette"></div>
+    <div class="grain"></div>
+  </main>
+  <script>
+    const scene = document.querySelector('#scene');
+    const figure = document.querySelector('#figure');
+    let jumping = false;
+
+    function jump() {
+      if (jumping) return;
+      jumping = true;
+      figure.classList.remove('jumping');
+      void figure.offsetWidth;
+      figure.classList.add('jumping');
+      figure.addEventListener('animationend', () => {
+        figure.classList.remove('jumping');
+        jumping = false;
+      }, { once: true });
+    }
+
+    scene.addEventListener('pointerdown', jump);
+    window.addEventListener('keydown', event => {
+      if (event.code === 'Space' || event.code === 'ArrowUp') {
+        event.preventDefault();
+        jump();
+      }
+    });
+  </script>
+</body>
+</html>
